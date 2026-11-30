@@ -43,6 +43,18 @@ CSAPP Ch4（處理器架構）先略過，對後端面試幫助小；Ch5、Ch7 �
 
 每週一推一份技術精讀（新的在上面），在 [進度頁](https://penguin-yeh.github.io/csapp-ddia-study/) 會放進對應那一週的卡片裡（📰 本週精讀）。
 
+### 2026/11/30 · W1 位元與整數 · 工程部落格 · 約 20 分鐘
+
+**[Sharding & IDs at Instagram](https://medium.com/instagram-engineering/sharding-ids-at-instagram-1cf5a71e5a5c)**（Instagram Engineering（Medium，2012/12/30））
+
+- **為什麼值得讀**：分散式系統第一個會撞到的問題：資料分到很多台資料庫之後，auto-increment 主鍵就不能用了，ID 要怎麼發？Instagram 比較了 UUID、Twitter Snowflake、Flickr ticket server 三種做法，最後在 PostgreSQL 裡用 41 + 13 + 10 bits 拼出一個 64-bit、可依時間排序的 ID。整篇的核心就是 shift 和 OR，跟你 W1 的 Data Lab 完全同一套功夫，也是系統設計面試「設計一個 unique ID generator」的標準答案之一。
+- **閱讀重點**
+  1. Existing solutions 的三種做法（應用程式自己產 UUID／ObjectId、Snowflake 專用服務、DB ticket server）各自的優缺點，以及他們為什麼嫌 Snowflake「moving parts」太多
+  2. Our solution：41 bits 毫秒時間（自訂 epoch）＋ 13 bits 邏輯 shard ID ＋ 10 bits 序號（mod 1024），對照文中 `id = ms << (64-41)`、`id |= shard << (64-41-13)`、`id |= seq % 1024` 三步，自己算每個欄位的上限：41 bits 能撐幾年？每個 shard 每毫秒最多幾個 ID？
+  3. 「幾千個邏輯 shard 對應到少量實體 DB，每個邏輯 shard 是一個 Postgres schema」：為什麼這樣之後搬資料不用重新分桶（re-bucket）？想想 ID 用的是有號 bigint，最高位元為什麼最好留 0
+- **讀完動手**：用 C 寫 `uint64_t make_id(uint64_t ms, uint32_t shard, uint32_t seq)` 和反向的 `decode_id`，依 Instagram 的 41/13/10 版面編碼、用 shift 與 mask 解碼。測試：隨機 10^6 組合 encode→decode 要完全還原；同一 shard 內時間遞增時 ID 一定遞增；shard 傳入 ≥ 8192 時要回報錯誤而不是默默蓋到別的欄位。加分：照選讀 Discord 的 42/5/5/12 版面再寫一組，比較兩者每毫秒能發幾個 ID。
+- **選讀**：[Discord API Reference：Snowflakes](https://discord.com/developers/docs/reference#snowflakes)，約 10 分鐘。Discord 用 Twitter 的 snowflake 格式：42 bits 時間戳（epoch 是 2015 年第一秒）＋ 5 bits worker ＋ 5 bits process ＋ 12 bits 序號，表格裡直接寫了 `(snowflake >> 22) + 1420070400000` 這類解碼式。也注意它說 ID 在 HTTP API 一律回傳字串，以免某些語言整數溢位（想想 JavaScript 的 number）。
+
 ### 2026/11/23 · W1 位元與整數 · 論文 · 約 60 分鐘
 
 **[HyperLogLog: the analysis of a near-optimal cardinality estimation algorithm](https://algo.inria.fr/flajolet/Publications/FlFuGaMe07.pdf)**（Philippe Flajolet, Éric Fusy, Olivier Gandouet, Frédéric Meunier（AofA 2007））
