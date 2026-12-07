@@ -43,6 +43,18 @@ CSAPP Ch4（處理器架構）先略過，對後端面試幫助小；Ch5、Ch7 �
 
 每週一推一份技術精讀（新的在上面），在 [進度頁](https://penguin-yeh.github.io/csapp-ddia-study/) 會放進對應那一週的卡片裡（📰 本週精讀）。
 
+### 2026/12/07 · W1 位元與整數 · 原始碼 · 約 45 分鐘
+
+**[LevelDB 原始碼：util/coding.h／coding.cc（Fixed 與 Varint 整數編碼）](https://github.com/google/leveldb/blob/1.23/util/coding.cc)**（LevelDB 1.23，google/leveldb；標頭檔 [util/coding.h](https://github.com/google/leveldb/blob/1.23/util/coding.h)）
+
+- **為什麼值得讀**：LevelDB 把每個 key、value 長度、SSTable 的區塊位址存進磁碟前，都要先把整數變成位元組，這兩個檔案就是它的做法：固定長度用 little-endian，長度和位移用 varint（每個位元組 7 bits 資料加 1 bit「後面還有」）。整份不到 300 行，全是 CSAPP 2.1 的位元組順序加 Data Lab 的 shift 和 mask，也是之後 DDIA 第 4 章講編碼、第 3 章講 SSTable 時會一直遇到的基本功。
+- **閱讀重點**
+  1. coding.h 開頭註解（L5–8）和 `EncodeFixed32`／`DecodeFixed32`（L54–89）：為什麼一個一個位元組 shift 出來，而不是直接 `memcpy` 整個 uint32？註解說「Recent clang and gcc optimize this to a single mov」，想想這樣寫在 big-endian 機器上會發生什麼事（答案：結果一樣，這就是 endian-neutral）
+  2. `EncodeVarint32`（coding.cc L21–47）展開成 5 個 if，`EncodeVarint64`（L55–64）卻用 while 迴圈：`v | B` 把最高位設成 1 當延續旗標，存進 uint8_t 時高位自動被截掉。算算看 300 會編成哪兩個位元組？2^32−1 要幾個位元組？
+  3. 解碼端 `GetVarint32Ptr`（coding.h L108–118）先處理「只有 1 個位元組」的快速路徑，再交給 `GetVarint32PtrFallback`（coding.cc L86–102）；注意 `shift <= 28` 和 `p < limit` 兩個條件各自擋掉哪種壞資料，以及失敗時為什麼回傳 nullptr 而不是亂讀
+- **讀完動手**：用 C 寫 `varint.c`：實作 `size_t put_varint64(uint8_t *dst, uint64_t v)`、`const uint8_t *get_varint64(const uint8_t *p, const uint8_t *limit, uint64_t *v)`，再加上選讀裡 protobuf 的 ZigZag：`zz_encode(int64_t n)` 與 `zz_decode(uint64_t z)`。驗收：隨機 10^6 個 uint64 和 int64（含 0、−1、INT64_MIN、INT64_MAX）encode→decode 都要完全還原；印出 −1 直接當 varint 和先 ZigZag 再 varint 各佔幾個位元組；輸入被截斷（少最後一個位元組）或超過 10 個位元組時要回傳 NULL。加分：用 `-fsanitize=undefined` 編譯，確認你的 `zz_encode` 沒有對有號數左移造成 UB。
+- **選讀**：[Protocol Buffers 文件：Encoding（Base 128 Varints 與 ZigZag）](https://protobuf.dev/programming-guides/encoding/)，約 15 分鐘，讀 Base 128 Varints 和 Signed Integers 兩節就好。重點是 int32 的負數會被當成 64-bit 補數編成 10 個位元組，所以 sint32 改用 ZigZag：`(n << 1) ^ (n >> 31)`，0、−1、1、−2 依序變成 0、1、2、3。跟 LevelDB 的 varint 是同一套格式。
+
 ### 2026/11/30 · W1 位元與整數 · 工程部落格 · 約 20 分鐘
 
 **[Sharding & IDs at Instagram](https://medium.com/instagram-engineering/sharding-ids-at-instagram-1cf5a71e5a5c)**（Instagram Engineering（Medium，2012/12/30））
