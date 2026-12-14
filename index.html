@@ -400,6 +400,28 @@ const WEEKS = [
 //       extra { title, url, note }(可選), twoWeek true/false（true 時下一週卡片也會顯示「續讀」）
 const READINGS = [
   {
+    "date": "2026-12-14",
+    "week": 1,
+    "type": "論文",
+    "title": "Better bitmap performance with Roaring bitmaps",
+    "source": "S. Chambi, D. Lemire, O. Kaser, R. Godin（arXiv:1402.6407，2016 年版）",
+    "url": "https://arxiv.org/abs/1402.6407",
+    "time": "約 60 分鐘",
+    "why": "bitmap 就是把整數集合變成一排位元，交集、聯集直接用 AND、OR 一次處理 64 個元素，資料庫和搜尋引擎的索引都靠它。問題是資料稀疏時很浪費記憶體。Roaring 的解法很簡單：把 32-bit 整數拆成「高 16 位元當 key、低 16 位元放進 container」，每個 container 依元素多寡選用排序陣列或 2^16-bit 的 bitmap，分界點就是 4096。論文說它比 WAH、Concise 這類 RLE 壓縮常常小 2 倍、交集最多快 900 倍，Java 版已被 Apache Spark、Druid 採用，Lucene 5.0 也用了類似格式。整篇的演算法全是 W1 的位元技巧：popcount、x & -x、x & (x-1)，讀起來不會卡在數學。",
+    "focus": [
+      "第 2 節的資料結構：為什麼門檻剛好是 4096？自己算一下：一個 bitmap container 固定 2^16 bits = 8 KB，一個陣列 container 每個元素 16 bits，元素超過幾個時陣列就比 bitmap 大？再想想 §3 說查詢 x 時先用 x / 2^16 找 container、再用 x mod 2^16 找位置，換成 shift 和 mask 要怎麼寫",
+      "Algorithm 1 與 Algorithm 3：兩個 bitmap container 做 OR／AND 就是跑 1024 個 64-bit word，邊做邊用 bitCount 累加基數；交集的結果若 ≤ 4096 就直接轉成陣列。這裡可以對照你在 Data Lab 寫的 bitCount",
+      "Algorithm 2（把 bitmap 轉成整數清單）：t = w AND −w 取出最低的 1，bitCount(t − 1) 算出它的位置，w = w AND (w − 1) 把它清掉。用 w = 0b101100 手算一遍，並想想為什麼論文特別註明「assume two's-complement arithmetic」。最後看 §4 陣列交集何時用 merge、何時用 galloping（基數差超過 64 倍）"
+    ],
+    "exercise": "用 C 寫一個迷你 Roaring（只支援 32-bit、array 與 bitmap 兩種 container）：`rb_add(rb *r, uint32_t x)`、`bool rb_contains(const rb *r, uint32_t x)`、`rb *rb_and(const rb *a, const rb *b)`、`uint64_t rb_cardinality(const rb *r)`。key 用 `x >> 16`、低位用 `x & 0xFFFF`，陣列超過 4096 個元素時轉成 bitmap（用 `bits[i >> 6] |= 1ULL << (i & 63)`），bitmap 轉回陣列時用 Algorithm 2 的 `w & -w` 技巧。驗收：隨機產生 10^6 個 uint32 放進兩個集合，跟用排序陣列＋雙指標算出的交集逐一比對完全相同；分別插入「0..9999 連續值」和「隨機稀疏值」，印出每種 container 各有幾個、總共用了多少 bytes，對照同樣元素存成 uint32 陣列要多少。加分：用 `__builtin_popcountll` 和你自己 Data Lab 版的 bitCount 各跑一次 bitmap AND，比較速度。",
+    "extra": {
+      "title": "Roaring Format Specification（RoaringBitmap/RoaringFormatSpec）",
+      "url": "https://github.com/RoaringBitmap/RoaringFormatSpec",
+      "note": "約 20 分鐘，讀 General layout 和 1–4 小節加 Worked example 就好。這是多種語言實作共用的序列化格式：所有 word 都是 little endian；cookie header 的低 16 位元若是 SERIAL_COOKIE（12347），高 16 位元存的是 container 數量減 1，後面再接一串 bitset 標記哪些是 run container；每個 container 再用 16 bits key ＋ 16 bits（基數−1）描述。又是一份「整數怎麼放進位元組」的實例，正好接上週 LevelDB 的 varint。"
+    },
+    "twoWeek": false
+  },
+  {
     "date": "2026-12-07",
     "week": 1,
     "type": "原始碼",
