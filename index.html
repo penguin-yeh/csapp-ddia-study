@@ -400,6 +400,28 @@ const WEEKS = [
 //       extra { title, url, note }(可選), twoWeek true/false（true 時下一週卡片也會顯示「續讀」）
 const READINGS = [
   {
+    "date": "2026-12-21",
+    "week": 1,
+    "type": "工程部落格",
+    "title": "How and why the leap second affected Cloudflare DNS",
+    "source": "John Graham-Cumming，Cloudflare Blog，2017/01/01",
+    "url": "https://blog.cloudflare.com/how-and-why-the-leap-second-affected-cloudflare-dns/",
+    "time": "約 15 分鐘",
+    "why": "2017 年元旦有閏秒，Cloudflare 用 Go 寫的 DNS 服務 RRDNS 因為 `rtt := time.Now().Sub(start)` 遇到時鐘倒退，量出負的延遲。平滑後平均值也跟著變負，最後丟進 `rand.Int63n()`，它收到負數就 panic，高峰時約 0.2% 的 DNS 查詢受影響。這篇同時講到有號整數和分散式系統的時間陷阱，也是一份寫得很好的事故檢討。",
+    "focus": [
+      "wall clock（NTP、閏秒會調整）和 monotonic clock（只會往前）的差別，以及 Go 當時還沒有 monotonic 時間來源",
+      "為什麼一個負樣本一開始沒事，累積幾次平滑後才出事；把沒檢查過的有號數交給只收正數的 API",
+      "時間軸（00:00 到 06:45）：先修一台 canary、再修一個 canary 機房，然後優先修錯誤最多的機房。修法是丟掉目前的效能資料，等時間往前走再重新正規化"
+    ],
+    "exercise": "用 C 寫 `rtt_demo.c`，分別用 `CLOCK_REALTIME` 和 `CLOCK_MONOTONIC` 量 `usleep(10000)`。再寫 `smooth()` 和一個仿 `rand.Int63n`、n ≤ 0 就 `abort()` 的 `pick()`，餵一個倒退 1 秒的假樣本，看平均值第幾次變負。接著改用 MONOTONIC，並把負的時間差丟掉，確認不再 abort。加分：用 `-fsanitize=undefined` 檢查 `avg * 7` 會不會溢位。",
+    "extra": {
+      "title": "Proposal: Monotonic Elapsed Time Measurements in Go",
+      "url": "https://github.com/golang/proposal/blob/master/design/12914-monotonic.md",
+      "note": "Russ Cox，約 20 分鐘。這份提案提到這次事故，做法是讓 `time.Time` 同時帶 wall 和 monotonic 兩個讀數。可以對照 Java 的 `currentTimeMillis()` 和 `nanoTime()`。"
+    },
+    "twoWeek": false
+  },
+  {
     "date": "2026-12-14",
     "week": 1,
     "type": "論文",
