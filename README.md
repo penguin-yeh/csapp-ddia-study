@@ -134,6 +134,7 @@ CSAPP Ch4（處理器架構）先略過，對後端面試幫助小；Ch5、Ch7 �
 > CS:APP 第 3 版，Labs 用官網的 Self-Study Handout
 
 - [ ] **W1 · 12/14 週 · 位元與整數**
+  - 累的時候只做這個：讀 §2.2.3 Two's-Complement Encodings，做這一小節的第一題 Practice Problem（4 位元的無號與補數換算），對完章末解答就算完成
   - 閱讀：CSAPP Ch1 系統漫遊；Ch2.1–2.3 資訊表示、整數
   - Lab：Data Lab：整數題（bitXor、isTmax、conditional 等）
   - 小專案：寫一個 `popcount` / `bitcount` 小工具，配單元測試涵蓋邊界值
@@ -143,6 +144,7 @@ CSAPP Ch4（處理器架構）先略過，對後端面試幫助小；Ch5、Ch7 �
   - 筆記題目：用自己的話解釋：為什麼補數讓加減法共用同一套電路？哪些情況會溢位？
   - 面試準備：演算法：NeetCode 150 Arrays & Hashing 前 5 題
 - [ ] **W2 · 12/21 週 · 浮點數**
+  - 累的時候只做這個：讀 §2.4.2 IEEE Floating-Point Representation，手算 `1.0f` 的 sign、exponent、fraction 三段位元，用 Python `struct.pack('>f', 1.0).hex()` 對上答案就算完成
   - 閱讀：Ch2.4 浮點數
   - Lab：Data Lab：浮點題（floatScale2、floatFloat2Int 等），完成整個 Lab
   - 小專案：CLI：輸入一個 float，印出 sign / exponent / fraction 與實際值
